@@ -1,0 +1,196 @@
+﻿@page "/Events/Edit/{Id:int}"
+
+@inject HttpClient http
+@inject NavigationManager navigationManager
+
+@using System.Text.Json.Nodes
+@using BlazorApp.Models
+
+<div class="row mb-5">
+    <div class="col-lg-8">
+
+        <h1 class="mb-5">Edit Event</h1>
+
+        @if (eventData == null)
+        {
+            <p><em>Loading...</em></p>
+        }
+        else
+        {
+            <!-- Event ID -->
+            <div class="row mb-3">
+                <label class="col-md-4 col-form-label">Event ID</label>
+
+                <div class="col-md-8">
+                    <input class="form-control-plaintext"
+                           readonly
+                           value="@Id" />
+                </div>
+            </div>
+
+            <!-- Title -->
+            <div class="row mb-3">
+                <label class="col-md-4 col-form-label">Title</label>
+
+                <div class="col-md-8">
+                    <input class="form-control"
+                           @bind="EventDtoData.Title" />
+
+                    <span class="text-danger">
+                        @Errors["Title"]?[0]
+                    </span>
+                </div>
+            </div>
+
+            <!-- Start -->
+            <div class="row mb-3">
+                <label class="col-md-4 col-form-label">Start Date</label>
+
+                <div class="col-md-8">
+                    <input type="datetime-local"
+                           class="form-control"
+                           @bind="EventDtoData.Start" />
+
+                    <span class="text-danger">
+                        @Errors["Start"]?[0]
+                    </span>
+                </div>
+            </div>
+
+            <!-- End -->
+            <div class="row mb-3">
+                <label class="col-md-4 col-form-label">End Date</label>
+
+                <div class="col-md-8">
+                    <input type="datetime-local"
+                           class="form-control"
+                           @bind="EventDtoData.End" />
+
+                    <span class="text-danger">
+                        @Errors["End"]?[0]
+                    </span>
+                </div>
+            </div>
+
+            <!-- Description -->
+            <div class="row mb-3">
+                <label class="col-md-4 col-form-label">
+                    Description
+                </label>
+
+                <div class="col-md-8">
+                    <textarea class="form-control"
+                                  @bind="EventDtoData.Description">
+                    </textarea>
+
+                        <span class="text-danger">
+                            @Errors["Description"]?[0]
+                        </span>
+                    </div>
+                </div>
+
+                <!-- All Day -->
+                <div class="row mb-3">
+                    <div class="col-md-8 offset-md-4">
+
+                        <div class="form-check">
+                            <input class="form-check-input"
+                                   type="checkbox"
+                                   id="gridCheck1"
+                                   @bind="EventDtoData.AllDay" />
+
+                            <label class="form-check-label"
+                                   for="gridCheck1">
+                                All Day
+                            </label>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- Buttons -->
+                <div class="row">
+                    <div class="offset-md-4 col-md-4 d-grid">
+
+                        <button class="btn btn-primary"
+                                @onclick="SaveEvent">
+                            Save
+                        </button>
+
+                    </div>
+
+                    <div class="col-md-4 d-grid">
+
+                        <a class="btn btn-outline-primary"
+                               href="/Events">
+                            Cancel
+                        </a>
+
+                    </div>
+                </div>
+            }
+
+        </div>
+    </div>
+
+@code {
+
+    [Parameter]
+    public int Id { get; set; }
+
+    public Event? eventData = null;
+
+    public EventDto EventDtoData { get; set; } = new();
+
+    public JsonNode Errors { get; set; } = new JsonObject();
+
+    protected override async Task OnParametersSetAsync()
+    {
+        try
+        {
+            eventData =
+                await http.GetFromJsonAsync<Event>(
+                    $"api/Events/{Id}");
+
+            if (eventData != null)
+            {
+                EventDtoData.Title = eventData.Title;
+                EventDtoData.Description = eventData.Description;
+                EventDtoData.Start = eventData.Start;
+                EventDtoData.End = eventData.End;
+                EventDtoData.AllDay = eventData.AllDay;
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("Exception: " + ex.Message);
+        }
+    }
+
+    private async Task SaveEvent()
+    {
+        try
+        {
+            var response =
+                await http.PutAsJsonAsync(
+                    $"api/Events/{Id}",
+                    EventDtoData);
+
+            if (response.IsSuccessStatusCode)
+            {
+                navigationManager.NavigateTo("/Events");
+            }
+            else
+            {
+                var strResponse =
+                    await response.Content.ReadAsStringAsync();
+
+                Console.WriteLine(strResponse);
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex.Message);
+        }
+    }
+}
